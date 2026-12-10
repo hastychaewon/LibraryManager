@@ -1,6 +1,6 @@
 package com.library.model;
 
-public class Magazine extends LibraryItem implements Borrowable{
+public class Magazine extends LibraryItem {
 
     //Subclass or alternative for the book.
     //Just like every file have add constraints
@@ -15,15 +15,31 @@ public class Magazine extends LibraryItem implements Borrowable{
 
     public Magazine(String title, int year, int issueNumber) {
         super(title, year);
-        this.issueNumber = issueNumber;
+        setIssueNumber(issueNumber);
     }
 
+    //Getters
+    public int getIssueNumber() {
+        return issueNumber;
+    }
+
+    //Setters
     public void setIssueNumber(int issueNumber) {
         if (issueNumber <= 0) {
-            System.out.println("Issue number must be greater than 0.");
+            throw new IllegalArgumentException("Issue number must be greater than 0.");
         }
         this.issueNumber = issueNumber;
     }
 
+    //Abstract Requirements
+    @Override
+    public String getDetails() {
+        return "ID: " + getId() + " | Magazine: " + getTitle() + " | Issue #" + issueNumber + " | Year: " + getYear() + " | Status: Reference Only";
+    }
 
+    //Encapsulation Requirements
+    @Override
+    public String toString() {
+        return getTitle() + " - Issue #" + issueNumber + " (" + getYear() + ")";
+    }
 }

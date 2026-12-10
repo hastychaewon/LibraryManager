@@ -1,6 +1,6 @@
 package com.library.model;
 
-public class Book extends LibraryItem implements Borrowable{
+public class Book extends LibraryItem implements Borrowable {
 
     //Subclass
     //Set the getters and setters
@@ -11,45 +11,45 @@ public class Book extends LibraryItem implements Borrowable{
     //Behavior
     //Borrow Rules, and formats book details
 
-    public String author;
-    public String genre;
-    public boolean borrowed;
+    private String author;
+    private String genre;
+    private boolean borrowed;
     private String whoBorrowed;
 
-    public Book(String title, int year, String author, String genre){
+    public Book(String title, int year, String author, String genre) {
         super(title, year);
-        this.author = author;
-        this.genre = genre;
+        setAuthor(author);
+        setGenre(genre);
         this.borrowed = false;
-        this.whoBorrowed = NULL;
+        this.whoBorrowed = null;
     }
 
     //Getters
-    public String getAuthor(){
+    public String getAuthor() {
         return author;
     }
 
-    public String getGenre(){
+    public String getGenre() {
         return genre;
     }
 
-    public String getWhoBorrowed(){
+    public String getWhoBorrowed() {
         return whoBorrowed;
     }
 
     //Setters
     public void setAuthor(String author) {
-        if (author == NULL) {
-            System.out.println("Title cannot be empty.");
+        if (author == null || author.trim().isEmpty()) {
+            throw new IllegalArgumentException("Author cannot be empty.");
         }
-        this.author = author;
+        this.author = author.trim();
     }
 
     public void setGenre(String genre) {
-        if (genre == NULL) {
-            System.out.println("Title cannot be empty.");
+        if (genre == null || genre.trim().isEmpty()) {
+            throw new IllegalArgumentException("Genre cannot be empty.");
         }
-        this.genre = genre;
+        this.genre = genre.trim();
     }
 
     //implement the borrow behavior
@@ -57,24 +57,39 @@ public class Book extends LibraryItem implements Borrowable{
     @Override
     public void borrow(String name) {
         if (borrowed) {
-            System.out.println("Already borrowed by" + whoBorrowed() + ".").
+            throw new IllegalStateException("Already borrowed by " + whoBorrowed + ".");
         }
-        if (name == NULL) {
-            System.out.println("Borrower name cant be empty.").
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Borrower name cannot be empty.");
         }
         this.borrowed = true;
-        this.borrowerName = name;
+        this.whoBorrowed = name.trim();
     }
 
     @Override
     public void returnItem() {
         if (!borrowed) {
-            System.out.println("Item is not borrowed.").
+            throw new IllegalStateException("Item is not borrowed.");
         }
         this.borrowed = false;
-        this.borrowerName = null;
+        this.whoBorrowed = null;
     }
 
+    @Override
+    public boolean isBorrowed() {
+        return borrowed;
+    }
 
+    //Abstract Requirements
+    @Override
+    public String getDetails() {
+        String status = borrowed ? "Borrowed by " + whoBorrowed : "Available";
+        return "ID: " + getId() + " | Book: " + getTitle() + " | Author: " + author + " | Year: " + getYear() + " | Genre: " + genre + " | Status: " + status;
+    }
 
+    //Encapsulation Requirements
+    @Override
+    public String toString() {
+        return getTitle() + " by " + author + " (" + getYear() + ")";
+    }
 }

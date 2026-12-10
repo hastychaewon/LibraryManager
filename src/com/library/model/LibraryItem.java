@@ -1,5 +1,7 @@
 package com.library.model;
 
+import java.time.Year;
+
 public abstract class LibraryItem {
 
     //Set the getters and setters
@@ -8,43 +10,54 @@ public abstract class LibraryItem {
     //Figure out what to do for the abstract
     //Can just refractor later
 
+    private static int nextId = 1;
+
+    private final int id;
     private String title;
     private int year;
-    private final int id;
 
-    public LibraryItem(String title, int year){
-        this.id = id;
-        this.title = title;
-        this.year = year;
+    public LibraryItem(String title, int year) {
+        this.id = nextId++;
+        setTitle(title);
+        setYear(year);
     }
 
     //Getters
-    public int getId(){
+    public int getId() {
         return id;
     }
 
-    public String getTitle(){
+    public String getTitle() {
         return title;
     }
 
-    public int getYear(){
+    public int getYear() {
         return year;
     }
 
     //Setters
-    public void setTitle(String title){
-        if(title == NULL){
-            System.out.println("Title cannot be empty.");
+    public void setTitle(String title) {
+        if (title == null || title.trim().isEmpty()) {
+            throw new IllegalArgumentException("Title cannot be empty.");
         }
-        this.title = title;
+        this.title = title.trim();
     }
 
-    public void setYear(int year){
-        if(year < 1000){
-            System.out.println("Year must not be below 1000"); //prolly will research about the book creation etc.
+    public void setYear(int year) {
+        int currentYear = Year.now().getValue();
+        if (year < 1450 || year > currentYear) {
+            throw new IllegalArgumentException("Year must be between 1450 and " + currentYear + "."); // Never mind its 1450 on the requirements
         }
         this.year = year;
     }
 
 
+    //Abstract Requirements
+    public abstract String getDetails();
+
+    //Encapsulation Requirements
+    @Override
+    public String toString() {
+        return title + " (" + year + ")";
+    }
 }
