@@ -1,6 +1,6 @@
 package com.library.model;
 
-public inteface Borrowable {
+public interface Borrowable {
 
     void borrow(String name);
     void returnItem();
