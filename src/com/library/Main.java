@@ -2,21 +2,20 @@ package com.library;
 
 //Importing the Classes
 import com.library.model.Book;
-import com.library.model.LibraryItem;
+import com.library.model.Magazine;
 import com.library.service.Library;
-import java.util.ArrayList;
+import com.library.ui.MainFrame;
 
-//Testing The Project with Hardcoded Data
+import javax.swing.SwingUtilities;
+
 public class Main {
     public static void main(String[] args) {
         Library library = new Library();
 
-        Book crimeAndPunishment = new Book("Crime and Punishment", 1866, "Fyodor Dostoevsky", "Psychological Fiction");
-        library.add(crimeAndPunishment);
+        // Sample data so the table isn't empty on first launch
+        //library.add(new Book("Crime and Punishment", 1866, "Fyodor Dostoevsky", "Psychological Fiction"));
 
-        ArrayList<LibraryItem> items = library.getAll();
-        for (int i = 0; i < items.size(); i++) {
-            System.out.println(items.get(i).getDetails());
-        }
+        // Start the GUI on the Swing event thread
+        SwingUtilities.invokeLater(() -> new MainFrame(library).setVisible(true));
     }
 }
