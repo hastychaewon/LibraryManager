@@ -40,4 +40,43 @@ public class ItemFormPanel extends JPanel {
     public boolean isMagazine() {
         return "Magazine".equals(typeBox.getSelectedItem());
     }
+
+    // Getters
+    public String getTitleInput() {
+        return titleField.getText().trim();
+    }
+    public String getAuthorInput() {
+        return authorField.getText().trim();
+    }
+    public String getGenreInput() {
+        return (String) genreBox.getSelectedItem();
+    }
+    public int getYearInput() {
+        return parseNumber(yearField.getText(), "Year");
+    }
+    public int getIssueInput() {
+        return parseNumber(issueField.getText(), "Issue number");
+    }
+
+    // Turns text into a number, with a clear error if it's empty or not a number
+    private int parseNumber(String text, String fieldName) {
+        text = text.trim();
+        if (text.isEmpty()) throw new IllegalArgumentException(fieldName + " cannot be empty.");
+        try {
+            return Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(fieldName + " must be a whole number.");
+        }
+    }
+
+    // Resets every field and puts the cursor back in the title box
+    public void clear() {
+        typeBox.setSelectedIndex(0);
+        genreBox.setSelectedIndex(0);
+        for (JTextField f : new JTextField[]{titleField, authorField, yearField, issueField}) {
+            f.setText("");
+        }
+        titleField.requestFocusInWindow();
+    }
+
 }
