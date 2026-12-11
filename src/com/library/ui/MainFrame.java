@@ -13,6 +13,8 @@ public class MainFrame extends JFrame {
 
     private Library library;
     private DefaultTableModel model;
+    //Made the table a field so other methods can use it.
+    private JTable table;
     private ItemFormPanel form = new ItemFormPanel();
 
     public MainFrame(Library library) {
@@ -32,13 +34,22 @@ public class MainFrame extends JFrame {
                 return false;
             }
         };
-        JTable table = new JTable(model);
+        table = new JTable(model);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);   // one row at a time
+
+        // Clicking a row fills the form with that book or magazine
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting()) return;
+            LibraryItem item = selected();
+            if (item instanceof Book) form.fillFrom((Book) item);
+            else if (item instanceof Magazine) form.fillFrom((Magazine) item);
+        });
 
         // Action buttons along the bottom
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
-        addButton(buttons, "Add", this::saveBook);
-        buttons.add(new JButton("Edit"));     // not working yet
-        buttons.add(new JButton("Delete"));   // not working yet
+        addButton(buttons, "Add", () -> saveBook(false));
+        addButton(buttons, "Edit", () -> saveBook(true));
+        addButton(buttons, "Delete", this::deleteSelected);
         buttons.add(new JButton("Borrow"));   // not working yet
         buttons.add(new JButton("Return"));   // not working yet
         addButton(buttons, "Clear Form", () -> {
@@ -79,20 +90,51 @@ public class MainFrame extends JFrame {
         }
     }
 
-    // Adds the book or the magazine to the column/form
-    private void saveBook() {
+    // Returns the item in the selected row (found by its ID), or null if nothing is selected
+    private LibraryItem selected() {
+        int row = table.getSelectedRow();
+        if (row == -1) return null;
+        int id = (Integer) model.getValueAt(row, 0);
+        return library.findById(id);
+    }
+
+    // Adds a new book or magazine, or updates the selected book when editing is true
+    private void saveBook(boolean editing) {
+        LibraryItem item = selected();
+        if (editing && !(item instanceof Book)) {
+            warn("Please select a book to edit.");
+            return;
+        }
         try {
             String type = form.isMagazine() ? "Magazine" : "Book";   // remember before the form is cleared
-            if (form.isMagazine()) {
+            if (editing) {
+                library.update(item.getId(), form.getTitleInput(), form.getYearInput(), form.getAuthorInput(), form.getGenreInput());
+            } else if (form.isMagazine()) {
                 library.add(new Magazine(form.getTitleInput(), form.getYearInput(), form.getIssueInput()));
             } else {
                 library.add(new Book(form.getTitleInput(), form.getYearInput(), form.getAuthorInput(), form.getGenreInput()));
             }
             refresh();
             form.clear();
-            info(type + " added.");
+            info(type + (editing ? " updated." : " added."));
         } catch (IllegalArgumentException ex) {
             error(ex.getMessage());   // shows the setter's or parseNumber's message
+        }
+    }
+
+    // Deletes the selected item after a Yes/No confirmation
+    private void deleteSelected() {
+        LibraryItem item = selected();
+        if (item == null) {
+            warn("Please select an item to delete.");
+            return;
+        }
+        int choice = JOptionPane.showConfirmDialog(this, "Delete \"" + item.getTitle() + "\"?",
+                "Confirm Delete", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (choice == JOptionPane.YES_OPTION) {
+            library.remove(item.getId());
+            refresh();
+            form.clear();
         }
     }
 
@@ -100,6 +142,11 @@ public class MainFrame extends JFrame {
     private void info(String msg) {
         JOptionPane.showMessageDialog(this, msg, "Library Manager", JOptionPane.INFORMATION_MESSAGE);
     }
+
+    private void warn(String msg) {
+        JOptionPane.showMessageDialog(this, msg, "Notice", JOptionPane.WARNING_MESSAGE);
+    }
+
     private void error(String msg) {
         JOptionPane.showMessageDialog(this, msg, "Invalid Input", JOptionPane.ERROR_MESSAGE);
     }

@@ -1,5 +1,8 @@
 package com.library.ui;
 
+//Added the models classes
+import com.library.model.Book;
+import com.library.model.Magazine;
 import javax.swing.*;
 import java.awt.*;
 
@@ -45,15 +48,19 @@ public class ItemFormPanel extends JPanel {
     public String getTitleInput() {
         return titleField.getText().trim();
     }
+
     public String getAuthorInput() {
         return authorField.getText().trim();
     }
+
     public String getGenreInput() {
         return (String) genreBox.getSelectedItem();
     }
+
     public int getYearInput() {
         return parseNumber(yearField.getText(), "Year");
     }
+
     public int getIssueInput() {
         return parseNumber(issueField.getText(), "Issue number");
     }
@@ -67,6 +74,33 @@ public class ItemFormPanel extends JPanel {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(fieldName + " must be a whole number.");
         }
+    }
+
+    // Fills the form with a book's info when its row is clicked
+    public void fillFrom(Book book) {
+        typeBox.setSelectedItem("Book");
+        titleField.setText(book.getTitle());
+        authorField.setText(book.getAuthor());
+        yearField.setText(String.valueOf(book.getYear()));
+        issueField.setText("");
+        // Select the genre, adding it to the list first if it's missing
+        for (int i = 0; i < genreBox.getItemCount(); i++) {
+            if (genreBox.getItemAt(i).equalsIgnoreCase(book.getGenre())) {
+                genreBox.setSelectedIndex(i);
+                return;
+            }
+        }
+        genreBox.addItem(book.getGenre());
+        genreBox.setSelectedItem(book.getGenre());
+    }
+
+    // Fills the form with a magazine's info when its row is clicked
+    public void fillFrom(Magazine mag) {
+        typeBox.setSelectedItem("Magazine");
+        titleField.setText(mag.getTitle());
+        authorField.setText("");
+        yearField.setText(String.valueOf(mag.getYear()));
+        issueField.setText(String.valueOf(mag.getIssueNumber()));
     }
 
     // Resets every field and puts the cursor back in the title box
