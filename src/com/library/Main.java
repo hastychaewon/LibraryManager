@@ -13,7 +13,8 @@ public class Main {
         Library library = new Library();
 
         // Sample data so the table isn't empty on first launch
-        //library.add(new Book("Crime and Punishment", 1866, "Fyodor Dostoevsky", "Psychological Fiction"));
+        library.add(new Book("Crime and Punishment", 1866, "Fyodor Dostoevsky", "Psychological Fiction"));
+        library.add(new Magazine("National Geographic", 2024, 3));
 
         // Start the GUI on the Swing event thread
         SwingUtilities.invokeLater(() -> new MainFrame(library).setVisible(true));
