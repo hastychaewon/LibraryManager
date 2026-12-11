@@ -5,23 +5,23 @@ import com.library.model.Book;
 import com.library.model.LibraryItem;
 import com.library.model.Magazine;
 import com.library.service.Library;
-import javax.swing.JFrame;
-import javax.swing.JTable;
-import javax.swing.JScrollPane;
+import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import java.awt.*;
 
 public class MainFrame extends JFrame {
 
     private Library library;
     private DefaultTableModel model;
+    private ItemFormPanel form = new ItemFormPanel();
 
     public MainFrame(Library library) {
         this.library = library;
 
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        this.setSize(800, 600);
+        this.setSize(950, 600);
         this.setTitle("Library Manager Demo");
-        this.setLocationRelativeTo(null);
+        this.setLocationRelativeTo(null);   // center on screen
 
         String[] columnNames = {"ID", "Type", "Title", "Author", "Year", "Genre", "Status"};
 
@@ -29,8 +29,19 @@ public class MainFrame extends JFrame {
         model = new DefaultTableModel(columnNames, 0);
         JTable table = new JTable(model);
 
-        // JScrollPane shows the column headers and adds a scrollbar when rows overflow
-        this.add(new JScrollPane(table));
+        // Action buttons along the bottom (not working yet)
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
+        for (String text : new String[]{"Add", "Edit", "Delete", "Borrow", "Return", "Clear Form"}) {
+            buttons.add(new JButton(text));
+        }
+
+        // BorderLayout: form at the top, table in the middle, buttons at the bottom
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        content.add(form, BorderLayout.NORTH);
+        content.add(new JScrollPane(table), BorderLayout.CENTER);
+        content.add(buttons, BorderLayout.SOUTH);
+        this.setContentPane(content);
 
         refresh();   // load the items from the Library into the table
     }
