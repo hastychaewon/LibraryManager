@@ -41,9 +41,16 @@ public class MainFrame extends JFrame {
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
+
+            //ID and Year are numbers, so they sort as numbers instead of text
+            @Override
+            public Class<?> getColumnClass(int column) {
+                return (column == 0 || column == 4) ? Integer.class : String.class;
+            }
         };
         table = new JTable(model);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);   // one row at a time
+        table.setAutoCreateRowSorter(true);   // click a column header to sort by it
 
         // Clicking a row fills the form with that book or magazine
         table.getSelectionModel().addListSelectionListener(e -> {
@@ -138,7 +145,8 @@ public class MainFrame extends JFrame {
     private LibraryItem selected() {
         int row = table.getSelectedRow();
         if (row == -1) return null;
-        int id = (Integer) model.getValueAt(row, 0);   // the ID is in the first column
+        int modelRow = table.convertRowIndexToModel(row);   // sorting changes the row order, so convert the screen row to the model row
+        int id = (Integer) model.getValueAt(modelRow, 0);   // the ID is in the first column
         return library.findById(id);
     }
 
