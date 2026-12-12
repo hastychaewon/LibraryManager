@@ -2,6 +2,7 @@ package com.library.ui;
 
 //Importing the swing, the service and the model classes
 import com.library.model.Book;
+import com.library.model.Borrowable;
 import com.library.model.LibraryItem;
 import com.library.model.Magazine;
 import com.library.service.Library;
@@ -34,7 +35,7 @@ public class MainFrame extends JFrame {
 
         String[] columnNames = {"ID", "Type", "Title", "Author", "Year", "Genre", "Status"};
 
-        // Cells can't be edited directly changes go through the form instead
+        // Cells can't be edited directly, changes go through the form instead
         model = new DefaultTableModel(columnNames, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -72,8 +73,8 @@ public class MainFrame extends JFrame {
         addButton(buttons, "Add", () -> saveItem(false));
         addButton(buttons, "Edit", () -> saveItem(true));
         addButton(buttons, "Delete", this::deleteSelected);
-        buttons.add(new JButton("Borrow"));   // not working yet
-        buttons.add(new JButton("Return"));   // not working yet
+        addButton(buttons, "Borrow", () -> borrowOrReturn(true));    // true = borrowing
+        addButton(buttons, "Return", () -> borrowOrReturn(false));   // false = returning
         addButton(buttons, "Clear Form", () -> {
             table.clearSelection(); form.clear();   // deselect the row and empty the form
         });
@@ -184,6 +185,37 @@ public class MainFrame extends JFrame {
             library.remove(item.getId());
             refresh();
             form.clear();
+        }
+    }
+
+    // Borrows borrowing = true or returns borrowing = false the selected book
+    private void borrowOrReturn(boolean borrowing) {
+        LibraryItem item = selected();
+        // Only items that implement Borrowable books can be borrowed, magazines can't
+        if (!(item instanceof Borrowable)) {
+            warn(item == null ? "Please select a book." : "Magazines are reference only.");
+            return;
+        }
+        Borrowable b = (Borrowable) item;   // using the interface, so this works for any Borrowable item
+        // Stop early if the book is already in the state the user is asking for
+        if (b.isBorrowed() == borrowing) {
+            warn(borrowing ? "This book is already borrowed." : "This book is not currently borrowed.");
+            return;
+        }
+        if (!borrowing) {
+            b.returnItem();
+            refresh();
+            info("Book returned.");
+            return;
+        }
+        String name = JOptionPane.showInputDialog(this, "Borrower's name:");
+        if (name == null) return;   // user pressed Cancel
+        try {
+            b.borrow(name);
+            refresh();
+            info("Book borrowed by " + name.trim() + ".");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            error(ex.getMessage());   // constraint for empty borrower name
         }
     }
 
