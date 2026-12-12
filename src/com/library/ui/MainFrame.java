@@ -8,15 +8,22 @@ import com.library.service.Library;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.ArrayList;
 
+// Main window: form at the top, search bar and table in the middle, buttons at the bottom
 public class MainFrame extends JFrame {
 
     private Library library;
     private DefaultTableModel model;
     //Made the table a field so other methods can use it.
     private JTable table;
+
     private ItemFormPanel form = new ItemFormPanel();
 
+    // The text box used for searching
+    private JTextField searchField;
+
+    // Builds the whole window
     public MainFrame(Library library) {
         this.library = library;
 
@@ -27,7 +34,7 @@ public class MainFrame extends JFrame {
 
         String[] columnNames = {"ID", "Type", "Title", "Author", "Year", "Genre", "Status"};
 
-        // Cells can't be edited directly; changes go through the form instead
+        // Cells can't be edited directly changes go through the form instead
         model = new DefaultTableModel(columnNames, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -39,45 +46,81 @@ public class MainFrame extends JFrame {
 
         // Clicking a row fills the form with that book or magazine
         table.getSelectionModel().addListSelectionListener(e -> {
-            if (e.getValueIsAdjusting()) return;
+            if (e.getValueIsAdjusting()) return;   // ignore the in-between events while the click is still being processed
             LibraryItem item = selected();
             if (item instanceof Book) form.fillFrom((Book) item);
             else if (item instanceof Magazine) form.fillFrom((Magazine) item);
         });
 
+        //Search Bar
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        searchField = new JTextField(22);
+        searchField.addActionListener(e -> searchItems());   // pressing Enter also searches
+        searchPanel.add(new JLabel("Search:"));
+        searchPanel.add(searchField);
+        addButton(searchPanel, "Search", this::searchItems);
+        addButton(searchPanel, "Reset", this::resetSearch);
+
+        //Search bar on the Table
+        JPanel tablePanel = new JPanel(new BorderLayout(5, 5));
+        tablePanel.add(searchPanel, BorderLayout.NORTH);              // search bar above the table
+        tablePanel.add(new JScrollPane(table), BorderLayout.CENTER);  // the scroll pane also shows the column headers
+
+
         // Action buttons along the bottom
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
-        addButton(buttons, "Add", () -> saveBook(false));
-        addButton(buttons, "Edit", () -> saveBook(true));
+        addButton(buttons, "Add", () -> saveItem(false));
+        addButton(buttons, "Edit", () -> saveItem(true));
         addButton(buttons, "Delete", this::deleteSelected);
         buttons.add(new JButton("Borrow"));   // not working yet
         buttons.add(new JButton("Return"));   // not working yet
         addButton(buttons, "Clear Form", () -> {
-            table.clearSelection(); form.clear();
+            table.clearSelection(); form.clear();   // deselect the row and empty the form
         });
 
         // BorderLayout: form at the top, table in the middle, buttons at the bottom
         JPanel content = new JPanel(new BorderLayout(10, 10));
-        content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));   // gap around the edges of the window
         content.add(form, BorderLayout.NORTH);
-        content.add(new JScrollPane(table), BorderLayout.CENTER);
+        content.add(tablePanel, BorderLayout.CENTER);   // tablePanel holds the search bar and the table
         content.add(buttons, BorderLayout.SOUTH);
         this.setContentPane(content);
 
         refresh();   // load the items from the Library into the table
     }
 
-    // Creates a button, connects it to an action, and adds it to a panel
+    //Creates a button, connects it to an action, and adds it to a panel
     private void addButton(JPanel panel, String text, Runnable action) {
         JButton button = new JButton(text);
         button.addActionListener(e -> action.run());
         panel.add(button);
     }
 
+    //Filters the table using Library.search()
+    private void searchItems() {
+        // refresh() reads the search box itself, so searching is just a refresh
+        refresh();
+    }
+
+    //Clears the search input and reloads all items
+    private void resetSearch() {
+        searchField.setText("");
+        refresh();
+    }
+
     // Clears the table and reloads every item from the Library
     private void refresh() {
-        model.setRowCount(0);
-        for (LibraryItem item : library.getAll()) {
+        // Refreshes the table with all items using the overloaded refresh
+        // It uses whatever is typed in the search box, so the search stays after add/edit/delete
+        refresh(library.search(searchField.getText()));
+    }
+
+    //Clears the table and loads a specific list of items used by refresh()
+    private void refresh(ArrayList<LibraryItem> itemsToShow) {
+        model.setRowCount(0);   // remove every row first
+        for (int i = 0; i < itemsToShow.size(); i++) {
+            LibraryItem item = itemsToShow.get(i);
+            // Books and magazines fill the columns differently
             if (item instanceof Book) {
                 Book b = (Book) item;
                 model.addRow(new Object[]{b.getId(), "Book", b.getTitle(), b.getAuthor(), b.getYear(), b.getGenre(),
@@ -90,25 +133,31 @@ public class MainFrame extends JFrame {
         }
     }
 
-    // Returns the item in the selected row (found by its ID), or null if nothing is selected
+    // Returns the item in the selected row or null if nothing is selected
     private LibraryItem selected() {
         int row = table.getSelectedRow();
         if (row == -1) return null;
-        int id = (Integer) model.getValueAt(row, 0);
+        int id = (Integer) model.getValueAt(row, 0);   // the ID is in the first column
         return library.findById(id);
     }
 
-    // Adds a new book or magazine, or updates the selected book when editing is true
-    private void saveBook(boolean editing) {
+    // Adds a new book or magazine, or updates the selected item when editing is true.
+    private void saveItem(boolean editing) {
         LibraryItem item = selected();
-        if (editing && !(item instanceof Book)) {
-            warn("Please select a book to edit.");
+        if (editing && item == null) {
+            warn("Please select an item to edit.");
             return;
         }
         try {
-            String type = form.isMagazine() ? "Magazine" : "Book";   // remember before the form is cleared
+            // When editing, the message uses the selected row's type, not the dropdown's
+            String type = (editing ? item instanceof Magazine : form.isMagazine()) ? "Magazine" : "Book";   // remember before the form is cleared
             if (editing) {
-                library.update(item.getId(), form.getTitleInput(), form.getYearInput(), form.getAuthorInput(), form.getGenreInput());
+                // Magazines and books have different fields, so each one gets its own update()
+                if (item instanceof Magazine) {
+                    library.update(item.getId(), form.getTitleInput(), form.getYearInput(), form.getIssueInput());
+                } else if (item instanceof Book) {
+                    library.update(item.getId(), form.getTitleInput(), form.getYearInput(), form.getAuthorInput(), form.getGenreInput());
+                }
             } else if (form.isMagazine()) {
                 library.add(new Magazine(form.getTitleInput(), form.getYearInput(), form.getIssueInput()));
             } else {
@@ -139,14 +188,17 @@ public class MainFrame extends JFrame {
     }
 
     // Popup helpers
+    //Info popup for success messages
     private void info(String msg) {
         JOptionPane.showMessageDialog(this, msg, "Library Manager", JOptionPane.INFORMATION_MESSAGE);
     }
 
+    //Warning popup for things like "nothing is selected"
     private void warn(String msg) {
         JOptionPane.showMessageDialog(this, msg, "Notice", JOptionPane.WARNING_MESSAGE);
     }
 
+    //Error popup
     private void error(String msg) {
         JOptionPane.showMessageDialog(this, msg, "Invalid Input", JOptionPane.ERROR_MESSAGE);
     }
