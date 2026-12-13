@@ -22,6 +22,19 @@ public abstract class LibraryItem {
         setYear(year);
     }
 
+    // Restores a saved ID and keeps nextId ahead so future items don't reuse it
+    protected LibraryItem(int id, String title, int year) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("ID must be a positive number.");
+        }
+        this.id = id;
+        setTitle(title);
+        setYear(year);
+        if (id >= nextId) {
+            nextId = id + 1;
+        }
+    }
+
     //Getters
     public int getId() {
         return id;

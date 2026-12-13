@@ -9,6 +9,8 @@ import com.library.service.Library;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 
 // Main window: form at the top, search bar and table in the middle, buttons at the bottom
@@ -30,7 +32,7 @@ public class MainFrame extends JFrame {
 
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setSize(950, 600);
-        this.setTitle("Library Manager Demo");
+        this.setTitle("Library Manager");
         this.setLocationRelativeTo(null);   // center on screen
 
         String[] columnNames = {"ID", "Type", "Title", "Author", "Year", "Genre", "Status"};
@@ -93,6 +95,8 @@ public class MainFrame extends JFrame {
         content.add(tablePanel, BorderLayout.CENTER);   // tablePanel holds the search bar and the table
         content.add(buttons, BorderLayout.SOUTH);
         this.setContentPane(content);
+
+        this.setJMenuBar(buildMenuBar());   // File menu at the top of the window
 
         refresh();   // load the items from the Library into the table
     }
@@ -227,6 +231,66 @@ public class MainFrame extends JFrame {
         }
     }
 
+    // Builds the File menu with Save, Load and Exit
+    private JMenuBar buildMenuBar() {
+        JMenuBar menuBar = new JMenuBar();
+        JMenu fileMenu = new JMenu("File");
+        JMenuItem saveMenuItem = new JMenuItem("Save");
+        JMenuItem loadMenuItem = new JMenuItem("Load");
+        JMenuItem exitMenuItem = new JMenuItem("Exit");
+        saveMenuItem.addActionListener(e -> saveLibrary());
+        loadMenuItem.addActionListener(e -> loadLibrary());
+        exitMenuItem.addActionListener(e -> System.exit(0));
+        fileMenu.add(saveMenuItem);
+        fileMenu.add(loadMenuItem);
+        fileMenu.addSeparator();   // line between Load and Exit
+        fileMenu.add(exitMenuItem);
+        menuBar.add(fileMenu);
+        return menuBar;
+    }
+
+    // Asks where to save, then writes the library to that file
+    private void saveLibrary() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new File("library.txt"));   // suggested file name
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;   // user pressed Cancel
+        File file = chooser.getSelectedFile();
+        // Ask before replacing a file that already exists
+        if (file.exists()) {
+            int choice = JOptionPane.showConfirmDialog(this, file.getName() + " already exists. Overwrite it?",
+                    "Confirm Save", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (choice != JOptionPane.YES_OPTION) return;
+        }
+        try {
+            library.saveToFile(file);
+            info("Library saved to " + file.getName() + ".");
+        } catch (IOException ex) {
+            fileError("Could not save the file: " + ex.getMessage());
+        }
+    }
+
+
+    // Asks which file to open, then replaces the library's items with what's in it
+    private void loadLibrary() {
+        JFileChooser chooser = new JFileChooser();
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;   // user pressed Cancel
+        File file = chooser.getSelectedFile();
+        // Loading replaces everything and can't be undone, so ask first
+        int choice = JOptionPane.showConfirmDialog(this, "Loading replaces everything currently in the library. Continue?",
+                "Confirm Load", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (choice != JOptionPane.YES_OPTION) return;
+        try {
+            library.loadFromFile(file);
+            searchField.setText("");   // clear the old search so every item shows
+            refresh();
+            form.clear();
+            info("Loaded " + library.getAll().size() + " items from " + file.getName() + ".");
+        } catch (IOException ex) {
+            // A missing file or a bad line in the file ends up here, the library stays unchanged
+            fileError("Could not load the file: " + ex.getMessage());
+        }
+    }
+
     // Popup helpers
     //Info popup for success messages
     private void info(String msg) {
@@ -241,5 +305,10 @@ public class MainFrame extends JFrame {
     //Error popup
     private void error(String msg) {
         JOptionPane.showMessageDialog(this, msg, "Invalid Input", JOptionPane.ERROR_MESSAGE);
+    }
+
+    //Error popup for save and load problems
+    private void fileError(String msg) {
+        JOptionPane.showMessageDialog(this, msg, "File Error", JOptionPane.ERROR_MESSAGE);
     }
 }

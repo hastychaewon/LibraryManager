@@ -18,6 +18,11 @@ public class Magazine extends LibraryItem {
         setIssueNumber(issueNumber);
     }
 
+    public Magazine(int id, String title, int year, int issueNumber) {
+        super(id, title, year);
+        setIssueNumber(issueNumber);
+    }
+
     //Getters
     public int getIssueNumber() {
         return issueNumber;

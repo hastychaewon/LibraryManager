@@ -24,6 +24,14 @@ public class Book extends LibraryItem implements Borrowable {
         this.whoBorrowed = null;
     }
 
+    public Book(int id, String title, int year, String author, String genre) {
+        super(id, title, year);
+        setAuthor(author);
+        setGenre(genre);
+        this.borrowed = false;
+        this.whoBorrowed = null;
+    }
+
     //Getters
     public String getAuthor() {
         return author;

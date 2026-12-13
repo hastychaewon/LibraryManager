@@ -144,14 +144,14 @@ public class Library {
                 LibraryItem item = items.get(i);
                 if (item instanceof Book) {
                     Book b = (Book) item;
-                    // BOOK, title, year, author, genre, borrowed true or false, who borrowed it
-                    writer.write("BOOK\t" + clean(b.getTitle()) + "\t" + b.getYear() + "\t" + clean(b.getAuthor()) + "\t"
+                    // BOOK, id, title, year, author, genre, borrowed true or false, who borrowed it
+                    writer.write("BOOK\t" + b.getId() + "\t" + clean(b.getTitle()) + "\t" + b.getYear() + "\t" + clean(b.getAuthor()) + "\t"
                             + clean(b.getGenre()) + "\t" + b.isBorrowed() + "\t"
                             + (b.isBorrowed() ? clean(b.getWhoBorrowed()) : "") + "\n");
                 } else if (item instanceof Magazine) {
                     Magazine m = (Magazine) item;
-                    // MAGAZINE, title, year, issue number
-                    writer.write("MAGAZINE\t" + clean(m.getTitle()) + "\t" + m.getYear() + "\t" + m.getIssueNumber() + "\n");
+                    // MAGAZINE, id, title, year, issue number
+                    writer.write("MAGAZINE\t" + m.getId() + "\t" + clean(m.getTitle()) + "\t" + m.getYear() + "\t" + m.getIssueNumber() + "\n");
                 }
             }
         }
@@ -182,17 +182,19 @@ public class Library {
     // Turns one line of the file into a Book or Magazine
     // The constructors and setters run, so the same validation applies as when typing in the form
     private LibraryItem parseLine(String[] parts) {
-        if (parts[0].equals("BOOK") && parts.length == 7) {
-            Book book = new Book(parts[1], Integer.parseInt(parts[2]), parts[3], parts[4]);
-            if (parts[5].equals("true")) {
-                book.borrow(parts[6]);   // restore who borrowed it
-            } else if (!parts[5].equals("false")) {
+        if (parts[0].equals("BOOK") && parts.length == 8) {
+            int id = Integer.parseInt(parts[1]);
+            Book book = new Book(id, parts[2], Integer.parseInt(parts[3]), parts[4], parts[5]);
+            if (parts[6].equals("true")) {
+                book.borrow(parts[7]);   // restore who borrowed it
+            } else if (!parts[6].equals("false")) {
                 throw new IllegalArgumentException("Borrowed must be true or false.");
             }
             return book;
         }
-        if (parts[0].equals("MAGAZINE") && parts.length == 4) {
-            return new Magazine(parts[1], Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+        if (parts[0].equals("MAGAZINE") && parts.length == 5) {
+            int id = Integer.parseInt(parts[1]);
+            return new Magazine(id, parts[2], Integer.parseInt(parts[3]), Integer.parseInt(parts[4]));
         }
         throw new IllegalArgumentException("Unknown or incomplete entry.");
     }
