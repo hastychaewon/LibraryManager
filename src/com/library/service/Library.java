@@ -3,7 +3,11 @@ package com.library.service;
 import com.library.model.Book;
 import com.library.model.Magazine;
 import com.library.model.LibraryItem;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Scanner;
 
 public class Library {
 
@@ -130,4 +134,72 @@ public class Library {
             throw e;
         }
     }
+
+    //Save and Load
+
+    // Writes every item to a text file, one line each, separated by tabs, so that tabs commas in titles are safe
+    public void saveToFile(File file) throws IOException {
+        try (FileWriter writer = new FileWriter(file)) {
+            for (int i = 0; i < items.size(); i++) {
+                LibraryItem item = items.get(i);
+                if (item instanceof Book) {
+                    Book b = (Book) item;
+                    // BOOK, title, year, author, genre, borrowed true or false, who borrowed it
+                    writer.write("BOOK\t" + clean(b.getTitle()) + "\t" + b.getYear() + "\t" + clean(b.getAuthor()) + "\t"
+                            + clean(b.getGenre()) + "\t" + b.isBorrowed() + "\t"
+                            + (b.isBorrowed() ? clean(b.getWhoBorrowed()) : "") + "\n");
+                } else if (item instanceof Magazine) {
+                    Magazine m = (Magazine) item;
+                    // MAGAZINE, title, year, issue number
+                    writer.write("MAGAZINE\t" + clean(m.getTitle()) + "\t" + m.getYear() + "\t" + m.getIssueNumber() + "\n");
+                }
+            }
+        }
+    }
+
+    // Reads a file made by saveToFile() and replaces the library's items with what's in it
+    // If any line is bad, nothing is changed and an IOException says which line
+    public void loadFromFile(File file) throws IOException {
+        ArrayList<LibraryItem> loaded = new ArrayList<>();   // load into a temporary list first
+        try (Scanner scanner = new Scanner(file)) {
+            int lineNumber = 0;
+            while (scanner.hasNextLine()) {
+                String line = scanner.nextLine();
+                lineNumber++;
+                if (line.trim().isEmpty()) continue;   // skip blank lines
+                try {
+                    // -1 keeps empty columns at the end of the line, like an empty borrower name
+                    loaded.add(parseLine(line.split("\t", -1)));
+                } catch (IllegalArgumentException | IllegalStateException e) {
+                    // The setters or parseInt rejected a value, so report which line it was
+                    throw new IOException("Line " + lineNumber + " is invalid: " + e.getMessage());
+                }
+            }
+        }
+        items = loaded;
+    }
+
+    // Turns one line of the file into a Book or Magazine
+    // The constructors and setters run, so the same validation applies as when typing in the form
+    private LibraryItem parseLine(String[] parts) {
+        if (parts[0].equals("BOOK") && parts.length == 7) {
+            Book book = new Book(parts[1], Integer.parseInt(parts[2]), parts[3], parts[4]);
+            if (parts[5].equals("true")) {
+                book.borrow(parts[6]);   // restore who borrowed it
+            } else if (!parts[5].equals("false")) {
+                throw new IllegalArgumentException("Borrowed must be true or false.");
+            }
+            return book;
+        }
+        if (parts[0].equals("MAGAZINE") && parts.length == 4) {
+            return new Magazine(parts[1], Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+        }
+        throw new IllegalArgumentException("Unknown or incomplete entry.");
+    }
+
+    // Replaces tabs and line breaks so they cant break the file format
+    private String clean(String text) {
+        return text.replace("\t", " ").replace("\n", " ").replace("\r", " ");
+    }
+
 }
